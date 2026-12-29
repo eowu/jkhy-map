@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+const catalog=require('../public/entity-catalog.js');
+const groups=require('../public/entity-groups.js');
+const entities=['monkeybarrel','monkeybarrel_spawner','monkeybarrel_spawner'].map(prefab=>({prefab}));
+const rows=groups.build(entities,{describe:catalog.get});
+assert.equal(rows.length,2);
+const barrel=rows.find(row=>row.category==='landmark');
+const spawn=rows.find(row=>row.category==='spawn');
+assert.equal(barrel.label,'猴子桶');
+assert.equal(spawn.label,'猴子桶刷新点');
+assert.equal(spawn.count,2);
+assert.equal(spawn.iconName,'monkeybarrel');
+assert.ok(spawn.searchText.includes('monkeybarrel_spawner'));
+const prefs={};
+groups.setEnabled(prefs,spawn,true);
+assert.deepEqual([...groups.selection(rows,prefs).prefabs],['monkeybarrel_spawner']);

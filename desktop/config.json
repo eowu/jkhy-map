@@ -1,0 +1,10 @@
+{
+  "port": 47831,
+  "autoReadDeviceResources": true,
+  "mumuPaths": [],
+  "bundlePath": "resources/map-1000.ab",
+  "mobileSync": {
+    "adbPath": "/Applications/MuMuPlayer.app/Contents/MacOS/MuMuEmulator.app/Contents/MacOS/tools/adb",
+    "serial": "127.0.0.1:16384"
+  }
+}

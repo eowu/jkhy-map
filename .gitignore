@@ -1,0 +1,15 @@
+node_modules/
+desktop/node_modules/
+desktop/.runtime/
+desktop/data/
+mobile/node_modules/
+mobile/dist/
+mobile/.runtime/
+mobile/android/build/
+mobile/android/*.idsig
+
+.DS_Store
+/.runtime/
+/desktop/.security/
+/desktop/cave-prefabs.md
+/mobile/android/debug.keystore

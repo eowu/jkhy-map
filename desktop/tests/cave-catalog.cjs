@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict');
+const catalog=require('../public/entity-catalog.js');
+const groups=require('../public/entity-groups.js');
+const entities=['monkeybarrel','monkeybarrel_spawner','monkeybarrel_ruinsrespawner_inst','minotaur_ruinsrespawner_inst','cavelight','pillar_cave_rock','cave_network','unknown_spawner'].map(prefab=>({prefab}));
+const rows=groups.build(entities,{describe:catalog.get});
+assert.equal(rows.length,entities.length);
+assert.equal(catalog.get(entities[2]).label,'猴子桶遗迹重生点');
+assert.deepEqual(entities.map(e=>catalog.get(e).category),['landmark','spawn','spawn','boss-spawn','other','landmark','landmark','spawn']);
+assert.ok(rows.every(r=>!r.defaultSelected));
+assert.equal(catalog.get('penguin_slave_spawner').label,'企鹅仆从刷新点');
+assert.equal(catalog.get('unknown_spawner').label,'未识别物件');
+assert.equal(catalog.get('cave_network').label,'未识别物件');
