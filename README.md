@@ -1,6 +1,10 @@
 # jkhy-map · 荒野图志（二创版）
 
-![非官方二创](https://img.shields.io/badge/非官方-二创版-93611b) [![上游版本](https://img.shields.io/badge/上游版本-v0.6.4-246b57)](https://github.com/xuanyun1/jikun-atlas)
+![macOS 支持](https://img.shields.io/badge/macOS-Apple%20Silicon-246b57) ![非官方二创](https://img.shields.io/badge/非官方-二创版-93611b) [![上游版本](https://img.shields.io/badge/上游版本-v0.6.4-246b57)](https://github.com/xuanyun1/jikun-atlas)
+
+**二创版新增 macOS 桌面端支持。** 在 Apple Silicon Mac 上可以直接发现运行中的 MuMu 模拟器、扫描当前世界，或离线查看已有地图。保留 Windows 桌面端、Android 独立版和手机 PWA。
+
+[Mac 启动指南](#mac-启动指南) · [界面截图](#界面截图) · [其他平台快速开始](#快速开始)
 
 本项目是《饥困荒野》的本地地图查看工具，由 [eowu](https://github.com/eowu) 在 [xuanyun1](https://github.com/xuanyun1) 的原作 [荒野图志（jikun-atlas）](https://github.com/xuanyun1/jikun-atlas) 基础上独立修改。感谢原作者及贡献者。二创版的改动与维护由本仓库负责，与游戏官方无关。
 
@@ -8,6 +12,39 @@
 > **只想查看已有地图时，无需授予 Root 权限。** 实时采集会通过 ADB 或 Root 读取游戏进程，可能违反游戏服务条款，存在账号受限、设备安全和数据丢失风险。只读操作同样有风险。请仅在有权操作的设备和存档上使用，提前备份，无法接受风险请勿启用采集。
 >
 > 地图、导出包和截图可能包含坐标、房间标识和设备信息。公开分享或提交问题前请先脱敏。详见[风险提示](#风险提示)与[免责声明](#免责声明)。
+
+## 界面截图
+
+以下截图来自 macOS 上运行的桌面端，使用已有快照，存档名称已替换。点击图片可查看大图。
+
+| 主世界 · 354 × 354 格 | 地下 · 432 × 432 格 |
+| --- | --- |
+| [![主世界全图，含海岸、岛屿和物件标记](docs/screenshots/surface.png)](docs/screenshots/surface.png) | [![地下全图，含洞穴区域与道路](docs/screenshots/overview.png)](docs/screenshots/overview.png) |
+
+**筛选蟾蜍坑**。这份地下快照只采到了三个刷新点，地图没有额外标出蟾蜍实体。
+
+![筛选蟾蜍坑并在地下地图上查看三个刷新点](docs/screenshots/filters.png)
+
+**手动补名**。在筛选列表点击「补名」，按原始标识填写本机显示名称。
+
+![补充物件名称对话框](docs/screenshots/rename.png)
+
+## Mac 启动指南
+
+1. 安装 Node.js 22 或更新版本。只查看已有地图时，不需要启动模拟器或授予 Root 权限。
+2. 打开「终端」，在首次下载时执行以下命令。已有项目的用户直接进入项目根目录运行 `npm start`。
+
+```bash
+git clone https://github.com/eowu/jkhy-map.git
+cd jkhy-map
+npm start
+```
+
+3. 打开 [本机地图工作台](http://127.0.0.1:47831)，选择「导入存档」或打开已有地图。结束时在终端按 `Control + C` 停止服务。
+
+**直接扫描**。启动 MuMu，确认模拟器允许 ADB 访问并已授权 Root。进入游戏并等待目标世界加载完成，点击「扫描并显示」。桌面端通过 MuMu 自带的 `mumutool` 查询运行实例和 ADB 端口。默认检查 `/Applications/MuMuPlayer.app` 与 `/Applications/MuMuPlayer Pro.app`。本次在 Apple Silicon Mac 和 MuMuPlayer Pro 上验证了设备发现与地下采集，未验证 Intel Mac。
+
+**同步已有副本**。若使用 Android 独立版采集，可按 [Mac MuMu 地图同步](#mac-mumu-地图同步) 配置 ADB 路径和端口。同步与直接扫描是两个独立操作。
 
 ## 二创版改动
 
@@ -89,7 +126,7 @@
 
 ### 桌面端
 
-- 自动发现本机 MuMu Player 12。
+- Windows 自动发现 MuMu Player 12，macOS 自动发现 MuMuPlayer 或 MuMuPlayer Pro 的运行实例。
 - 只读读取游戏进程中的当前世界地形、道路和坐标。
 - 读取当前地图层的全局预制体物件缓存，包括首领、可疑的大理石、大理石基座、传送点等。
 - 读取并校准游戏的世界坐标原点，减少地图与标记错位。
@@ -147,8 +184,8 @@
 
 ## 运行环境
 
-- **桌面端**：Windows 10/11，Node.js 22 或更新版本。
-- **模拟器与游戏**：MuMu Player 12；游戏包名 `com.tencent.dontstarve`；游戏已进入目标世界；模拟器中已开启 Root 并授权 ADB/应用。
+- **桌面端**：Windows 10/11 或 macOS（已验证 Apple Silicon），Node.js 22 或更新版本。
+- **模拟器与游戏**：Windows 使用 MuMu Player 12，Mac 使用 MuMuPlayer 或 MuMuPlayer Pro；游戏包名 `com.tencent.dontstarve`；游戏已进入目标世界；模拟器中已开启 Root 并授权 ADB/应用。
 - **MuMu 安卓 15 额外步骤**：在模拟器“设备设置 → 开发者选项”开启 Root 权限后，打开 **KernelSU → 超级用户 → 荒野图志 → 开启超级用户**。KernelSU 不会在应用内弹出授权框。
 - **Android 独立版**：Android 8.0 或更新版本。一键读取需要设备已 Root；导入、查看和导出不需要 Root。
 - **重新构建 Android APK**：JDK 17 或更新版本、Android SDK Platform 34、build-tools 34.0.0；需要设置 `JAVA_HOME` 与 `ANDROID_SDK_ROOT`。
@@ -158,7 +195,7 @@
 
 ### 1. 桌面端
 
-双击 `启动地图.bat`，或在仓库根目录打开 PowerShell：
+macOS 请参阅 [Mac 启动指南](#mac-启动指南)。Windows 可双击 `启动地图.bat`，或在仓库根目录打开 PowerShell 执行以下命令。
 
 ```powershell
 npm start
@@ -366,7 +403,7 @@ APK 的最低系统要求是 Android 8.0，且一键读取需要 Root。当前�
 
 ## Mac MuMu 地图同步
 
-本机 `desktop/config.json` 的 `mobileSync` 配置指定 MuMu 自带 ADB 和模拟器端口。
+编辑 `desktop/config.json` 中的 `mobileSync`，将 `adbPath` 指向实际安装的 MuMu 内置 ADB，将 `serial` 设为 `127.0.0.1:端口号`。仓库中的值仅为示例，修改后重启服务。
 Android 版每次成功读取后，将同步副本保存到自身的外部存储 `Android/data/com.fullmapvision.mobile/files/web-sync/`。
 打开桌面网页或点击左侧“刷新存档”时，服务经 ADB 导入这些副本，地图保存在 `desktop/data/worlds/`，归档索引保存在 `desktop/data/archives/`。
 只同步已采集的副本，不会触发游戏内存扫描；重复内容会跳过。MuMu 关闭时，网页仍可查看已同步地图。
