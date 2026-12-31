@@ -311,6 +311,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .category-chip.partial { border-style: dashed; }
 .category-chip > span { color: var(--muted-2); font: 10px/1.4 ui-monospace, monospace; }
 .category-chip.active > span { color: var(--accent); }
+.preset-bar { display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:12px; }
+.preset-bar select { flex:1; min-width:0; height:32px; padding:0 6px; border:1px solid var(--line-strong); border-radius:7px; background:var(--surface); }
+#preset-manage { color:var(--accent); padding:5px; }
+#preset-actions { flex-wrap:wrap; gap:10px; }
+#preset-actions button:disabled { opacity:.45; cursor:default; text-decoration:none; }
 .filter-actions { display: flex; align-items: center; gap: 12px; margin: 12px 0 8px; }
 .filter-actions button { padding: 0; border: 0; background: none; color: var(--muted); font-size: 11px; }
 .filter-actions button:first-child { color: var(--accent); font-weight: 600; }

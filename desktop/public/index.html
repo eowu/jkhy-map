@@ -37,7 +37,17 @@
   <aside class="inspector" id="inspector" aria-label="物件筛选与详情">
     <div class="inspector-heading"><div><h2>物件筛选 <span class="counter" id="visible-entity-count">0</span></h2></div><div class="heading-actions"><button class="help-dot" type="button" data-help="filter" aria-label="筛选操作教程">?</button><button class="icon-button mobile-close" id="inspector-close" aria-label="收起物件筛选">×</button></div></div>
     <div class="inspector-content">
-      <section class="filter-section"><label class="search-field"><span aria-hidden="true">⌕</span><input id="entity-search" type="search" placeholder="搜索物件名称" aria-label="搜索物件名称"></label><div class="category-chips" id="category-chips"></div><div class="filter-actions"><button id="default-types">恢复默认</button><span></span><button id="select-all-types">全选</button><button id="clear-all-types">清空</button></div><div id="entity-filters" class="entity-filters"><p class="section-empty">打开地图后可选择物件类型</p></div></section>
+      <section class="filter-section">
+        <div class="preset-bar">
+          <select id="preset-list" aria-label="切换筛选方案"></select>
+          <button id="preset-save" class="entity-name-edit">另存方案</button>
+          <button id="preset-manage" aria-label="管理筛选方案" aria-expanded="false" aria-controls="preset-actions">管理</button>
+        </div>
+        <div id="preset-actions" class="filter-actions" hidden>
+          <button id="preset-apply">重新应用</button><button id="preset-update">更新</button><button id="preset-rename">改名</button><button id="preset-delete">删除</button><span></span><button id="preset-import">导入</button><button id="preset-export">导出</button>
+        </div>
+        <input type="file" id="preset-file" accept=".json,application/json" hidden>
+        <label class="search-field"><span aria-hidden="true">⌕</span><input id="entity-search" type="search" placeholder="搜索物件名称" aria-label="搜索物件名称"></label><div class="category-chips" id="category-chips"></div><div class="filter-actions"><button id="default-types">恢复默认</button><span></span><button id="select-all-types">全选</button><button id="clear-all-types">清空</button></div><div id="entity-filters" class="entity-filters"><p class="section-empty">打开地图后可选择物件类型</p></div></section>
       <section class="results-section"><div class="section-heading"><h3>已选物件</h3><span id="result-count">0 个</span></div><p class="result-help">点击一项即可定位到地图</p><div id="entity-results" class="entity-results"><p class="section-empty">大理石与对应基座会优先显示在这里</p></div></section>
       <details class="display-options"><summary>地图设置与存档信息</summary><div class="display-toggles"><label><input id="layer-textures" type="checkbox" checked>原生地形纹理</label><label><input id="layer-labels" type="checkbox" checked>物件名称</label><label><input id="layer-regions" type="checkbox" checked>地形名称</label><label><input id="layer-routes" type="checkbox" checked>道路</label><label><input id="layer-grid" type="checkbox">坐标网格</label></div><p class="art-status" id="art-status">本地原生地图素材</p><div id="terrain-legend" class="terrain-legend"></div><dl id="map-information"></dl><p class="confidence-note">元素盾来自游戏当前版本的怪物配置；普通难度或未记录元素盾的变体不显示徽章。远处物件可能来自缓存或刷新点，不能据此确认当前仍存活。地图显示朝向仍待游戏内对照。</p></details>
     </div>

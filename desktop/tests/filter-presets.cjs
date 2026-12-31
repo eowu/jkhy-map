@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const source=require('node:fs').readFileSync(require.resolve('../public/app.js'),'utf8');
+const {readPresets,prefs}=vm.runInNewContext(source.match(/function prefs\(v\).*$/m)[0]+'\n'+source.slice(source.indexOf('function readPresets('),source.indexOf('let presets='))+';({readPresets,prefs})');
+const plan={name:'地下',source:'cached-layout',selection:{mode:'none',types:{toadstool_cap:true},categories:{}}};
+const [saved]=readPresets([plan]);
+prefs(saved.selection).types.toadstool_cap=false;
+assert.equal(saved.selection.types.toadstool_cap,true);
+assert.equal(saved.source,'cached-layout');
+assert.throws(()=>readPresets([plan,plan]));
+assert.throws(()=>readPresets([{...plan,source:'bad'}]));
+assert.throws(()=>readPresets([{...plan,selection:{...plan.selection,types:{a:'false'}}}]));

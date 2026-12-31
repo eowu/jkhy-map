@@ -5,7 +5,7 @@ const groupsApi=window.MapEntityGroups;
 const shieldsApi=window.MapEntityShields||null;
 const defaults=new Set(['sculpture_knighthead','sculpture_bishophead','sculpture_rooknose','sculpture_knight','sculpture_bishop','sculpture_rook','sculpture_knightbody','sculpture_bishopbody','sculpture_rookbody']);
 let saved;try{saved=JSON.parse(localStorage.getItem('fullmapvision.selection.v3')||'null');}catch{}
-const state={archives:[],archive:null,map:null,layer:null,archiveQuery:'',query:'',source:'all',selected:new Set(),types:[],prefs:prefs(saved),art:null,terrain:null,overview:null,images:new Map(),icons:new Map(),chunks:new Map(),regions:[],view:{x:0,y:0,scale:1,fitScale:1},width:0,height:0,dpr:1,frame:0,point:null,drag:null,busy:false,request:0,limit:60,layers:{textures:true,labels:true,regions:true,routes:true,grid:false},dialog:null,menu:null,archiveEditing:false,archiveOrder:(()=>{try{const value=JSON.parse(localStorage.getItem('fullmapvision.desktop.archiveOrder.v1')||'[]');return Array.isArray(value)?value.filter(id=>typeof id==='string').slice(0,1000):[];}catch{return[];}})()};
+const state={archives:[],archive:null,map:null,layer:null,archiveQuery:'',query:'',source:['current-scan','cached-layout'].includes(saved?.source)?saved.source:'all',selected:new Set(),types:[],prefs:prefs(saved),art:null,terrain:null,overview:null,images:new Map(),icons:new Map(),chunks:new Map(),regions:[],view:{x:0,y:0,scale:1,fitScale:1},width:0,height:0,dpr:1,frame:0,point:null,drag:null,busy:false,request:0,limit:60,layers:{textures:true,labels:true,regions:true,routes:true,grid:false},dialog:null,menu:null,archiveEditing:false,archiveOrder:(()=>{try{const value=JSON.parse(localStorage.getItem('fullmapvision.desktop.archiveOrder.v1')||'[]');return Array.isArray(value)?value.filter(id=>typeof id==='string').slice(0,1000):[];}catch{return[];}})()};
 const renderer=window.MapRenderer.create({imageFor,iconUrl,onReady:scheduleRender});
 let visibleCache=null,groundCache=new Map(),exportBusy=false;
 const n=v=>Number.isFinite(Number(v))?Number(v):0,num=v=>n(v).toLocaleString('zh-CN');
@@ -30,7 +30,7 @@ const worldTypeLabel=s=>Number(s?.levelType)===1?'沙盒世界':Number(s?.levelT
 const settingDifficultyLabel=s=>Number(s?.levelType)===3?'—（家园）':difficultyLabel(s?.difficulty);
 function layers(a){const v=a.layers||[];return Array.isArray(v)?v:Object.entries(v).flatMap(([layer,m])=>m?[{...m,layer:m.layer||layer}]:[]);}
 function prefs(v){const out={mode:['all','none','default'].includes(v?.mode)?v.mode:'default',types:{},categories:{}};for(const [k,x]of Object.entries(v?.types||{}).slice(0,4096))if(typeof x==='boolean'&&k.length<1024)out.types[k]=x;for(const[k,x]of Object.entries(v?.categories||{}))if(typeof x==='boolean'&&k.length<100)out.categories[k]=x;return out;}
-function savePrefs(){try{localStorage.setItem('fullmapvision.selection.v3',JSON.stringify(state.prefs));}catch{}}
+function savePrefs(){try{localStorage.setItem('fullmapvision.selection.v3',JSON.stringify({...state.prefs,source:state.source}));}catch{}}
 function typeEnabled(t){return groupsApi.enabled(t,state.prefs);}
 function applyPrefs(){state.selected=new Set(state.types.filter(typeEnabled).map(t=>t.key));}
 let toastTimer;function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3200);$('live-status').textContent=text;}
@@ -347,7 +347,7 @@ function prepareEntities(){
 }
 function entityVisible(e){return state.selected.has(e._key)&&(state.source==='all'||observation(e)===state.source);}
 function visibleEntities(){if(!state.map)return[];if(!visibleCache||visibleCache.map!==state.map||visibleCache.selected!==state.selected||visibleCache.source!==state.source){const entities=state.map.entities.filter(entityVisible).sort((a,b)=>rank(b)-rank(a)||a._label.localeCompare(b._label,'zh-CN'));visibleCache={map:state.map,selected:state.selected,source:state.source,entities};renderer.setEntities(entities);}return visibleCache.entities;}
-function updateFilters(){applyPrefs();savePrefs();state.limit=60;if(state.point?.entity&&!entityVisible(state.point.entity)){state.point=null;}renderFilters();renderResults();renderMapInformation();scheduleRender();}
+function updateFilters(){markPresetChanges();applyPrefs();savePrefs();state.limit=60;if(state.point?.entity&&!entityVisible(state.point.entity)){state.point=null;}renderFilters();renderResults();renderMapInformation();scheduleRender();}
 function renderFilters(){const box=$('category-chips');box.replaceChildren();const groups=new Map();for(const t of state.types){if(!groups.has(t.category))groups.set(t.category,[]);groups.get(t.category).push(t);}for(const[category,types]of groups){const chosen=types.filter(t=>state.selected.has(t.key)).length,b=node('button','category-chip');b.type='button';b.classList.toggle('active',chosen===types.length);b.classList.toggle('partial',chosen>0&&chosen<types.length);b.setAttribute('aria-pressed',String(chosen===types.length));b.append(document.createTextNode(category),node('span','',`${chosen}/${types.length}`));b.addEventListener('click',()=>{state.prefs.categories[category]=chosen<types.length;for(const t of types)groupsApi.clearOverride(state.prefs,t);updateFilters();});box.append(b);}const list=$('entity-filters');list.replaceChildren();const matchesType=t=>!state.query||`${t.searchText} ${t.category}`.toLocaleLowerCase().includes(state.query);const found=state.query?[...state.types.filter(t=>state.selected.has(t.key)&&!matchesType(t)),...state.types.filter(matchesType)]:state.types;if(!found.length)list.append(node('p','section-empty',state.map?'没有匹配的物件类型':'打开地图后可选择物件类型'));for(const t of found){const label=node('label','entity-filter'),input=document.createElement('input');input.type='checkbox';input.checked=state.selected.has(t.key);input.dataset.entityType=t.prefabs[0];input.dataset.groupKey=t.key;input.addEventListener('change',()=>{groupsApi.setEnabled(state.prefs,t,input.checked);updateFilters();});label.append(input);const url=iconUrl(t.iconName);if(url){const img=document.createElement('img');img.src=url;img.alt='';img.loading='lazy';label.append(img);}label.title=t.label;label.append(node('span','entity-filter-name',t.label),node('span','entity-filter-count',num(t.count)));if(!t.editable){list.append(label);continue;}
     const row=node('div','entity-name-row'),edit=node('button','entity-name-edit',Object.hasOwn(entityNames,t.prefabs[0])?'编辑':'补名');
     edit.type='button';edit.setAttribute('aria-label','编辑物件名称 '+t.prefabs[0]);
@@ -383,7 +383,7 @@ async function saveEntityName(reset){
   }catch(e){error.textContent=e.message;error.hidden=false;}
   finally{buttons.forEach(b=>b.disabled=false);nameDialog.oncancel=null;}
 };
-function renderObservationFilters(){let box=$('observation-filters');if(!box){box=node('div','observation-filters');box.id='observation-filters';$('category-chips').before(box);}box.replaceChildren();for(const[key,label]of[['all','全部来源'],['current-scan','本次实采'],['cached-layout','缓存位置']]){const b=node('button',state.source===key?'active':'',label);b.type='button';b.setAttribute('aria-pressed',String(state.source===key));b.addEventListener('click',()=>{state.source=key;state.limit=60;renderObservationFilters();renderResults();scheduleRender();});box.append(b);}}
+function renderObservationFilters(){let box=$('observation-filters');if(!box){box=node('div','observation-filters');box.id='observation-filters';$('category-chips').before(box);}box.replaceChildren();for(const[key,label]of[['all','全部来源'],['current-scan','本次实采'],['cached-layout','缓存位置']]){const b=node('button',state.source===key?'active':'',label);b.type='button';b.setAttribute('aria-pressed',String(state.source===key));b.addEventListener('click',()=>{state.source=key;updateFilters();});box.append(b);}}
 function rank(e){if(e._priority!==undefined)return e._priority;const k=keyFor(e),cat=descriptor(e).category||'';return/sculpture_(knighthead|bishophead|rooknose)/.test(k)?6:/sculpture_(knight|bishop|rook)/.test(k)?5:/boss|首领/.test(cat)?4:e.specialKind?3:observation(e)==='current-scan'?2:1;}
 function renderResults(){if(state.point?.entity&&!entityVisible(state.point.entity)){state.point=null;$('hover-tooltip').hidden=true;}const list=$('entity-results');list.replaceChildren();const visible=visibleEntities();$('visible-entity-count').textContent=num(visible.length);$('visible-entity-count').title=state.map?`${num(visible.length)} / ${num(state.map.entities.length)} 个物件`:'没有打开地图';$('result-count').textContent=`${num(visible.length)} 个`;if(!visible.length){list.append(node('p','section-empty',state.map?'没有符合条件的物件，可勾选其他类型。':'打开地图后在这里查看所选物件。'));return;}for(const e of visible.slice(0,state.limit)){const b=node('button','entity-result');b.type='button';b.dataset.entityId=e.id;b.classList.toggle('active',state.point?.entity?.id===e.id);const url=iconUrl(descriptor(e).iconName||e.iconName||e.prefab);if(url){const img=document.createElement('img');img.src=url;img.alt='';img.loading='lazy';b.append(img);}const body=node('span','entity-result-body');const title=node('strong','',e._label);const shield=shieldBadge(e);if(shield)title.append(shield);body.append(title);b.append(body,node('span','origin',originLabel(e)));b.addEventListener('click',()=>focusEntity(e));list.append(b);}if(visible.length>state.limit){const more=node('button','more-results',`再显示 ${Math.min(60,visible.length-state.limit)} 项`);more.addEventListener('click',()=>{state.limit+=60;renderResults();});list.append(more);}}
 function focusEntity(e){const p=e._position;state.view.scale=Math.min(maxScale,Math.max(state.view.fitScale*4,6));state.view.x=state.width/2-p.tileX*state.view.scale;state.view.y=state.height/2-(state.map.height-p.tileY)*state.view.scale;state.point={...p,entity:e};scheduleRender();renderResults();setInspector(false);}
@@ -429,9 +429,103 @@ function showPanel(id){
 }
 function openLibrary(open){if(open||$('library-panel').classList.contains('open'))showPanel(open?'library-panel':null);}
 function setInspector(open){if(open||$('inspector').classList.contains('open'))showPanel(open?'inspector':null);}
+const presetKey='fullmapvision.presets.v1',presetList=$('preset-list');
+function readPresets(items){
+  if(!Array.isArray(items))throw Error('请选择筛选方案 JSON 文件');
+  const names=new Set();
+  return items.map(item=>{
+    const {name,source,selection}=item||{};
+    if(typeof name!=='string'||!name.trim()||name!==name.trim()||name.length>32||names.has(name)||
+       !['all','current-scan','cached-layout'].includes(source)||!['all','none','default'].includes(selection?.mode))
+      throw Error('方案名称重复或格式无效');
+    names.add(name);
+    for(const field of ['types','categories']){
+      const rules=selection[field];
+      if(!rules||typeof rules!=='object'||Array.isArray(rules)||Object.keys(rules).length>4096||
+        Object.entries(rules).some(([k,v])=>!k||k==='__proto__'||k.length>=(field==='types'?1024:100)||typeof v!=='boolean'))
+        throw Error('筛选条件格式无效');
+    }
+    return {name,source,selection:prefs(selection)};
+  });
+}
+let presets=[],presetRaw;
+function showPresets(name=''){
+  presetList.replaceChildren(new Option('选择筛选方案',''),...presets.map(p=>new Option(p.name,p.name)));
+  presetList.value=name;
+  for(const id of ['apply','update','rename','delete'])$('preset-'+id).disabled=!name;
+  $('preset-export').disabled=!presets.length;
+}
+function markPresetChanges(){
+  const p=presets.find(item=>item.name===presetList.value);
+  if(!p)return;
+  const changed=p.source!==state.source||JSON.stringify(p.selection)!==JSON.stringify(state.prefs);
+  presetList.selectedOptions[0].textContent=p.name+(changed?'（已调整）':'');
+}
+function storePresets(items,name){
+  try{
+    const next=readPresets(items),raw=JSON.stringify(next);
+    if(localStorage.getItem(presetKey)!==presetRaw)throw Error('方案已在其他窗口更改，请刷新页面');
+    localStorage.setItem(presetKey,raw);
+    presets=next;presetRaw=raw;showPresets(name);markPresetChanges();
+  }catch(e){toast('保存失败：'+e.message);}
+}
+try{presetRaw=localStorage.getItem(presetKey);presets=readPresets(JSON.parse(presetRaw??'[]'));}
+catch{presetRaw=undefined;toast('无法读取本地方案，已保留原数据');}
+showPresets();
+function applyPreset(){
+  const name=presetList.value,p=presets.find(item=>item.name===name);
+  showPresets(name);
+  if(!p)return;
+  state.prefs=prefs(p.selection);state.source=p.source;
+  state.query='';$('entity-search').value='';
+  updateFilters();
+}
+presetList.onchange=applyPreset;
+$('preset-apply').onclick=applyPreset;
+$('preset-manage').onclick=()=>{
+  const box=$('preset-actions');box.hidden=!box.hidden;
+  $('preset-manage').setAttribute('aria-expanded',String(!box.hidden));
+};
+$('preset-save').onclick=()=>{
+  const name=prompt('为当前物件选择和来源条件命名（最多 32 字）')?.trim();
+  if(!name)return;
+  storePresets([...presets,{name,source:state.source,selection:state.prefs}],name);
+};
+$('preset-update').onclick=()=>{
+  const name=presetList.value;
+  if(name&&confirm('用当前筛选条件覆盖「'+name+'」？'))
+    storePresets(presets.map(p=>p.name===name?{name,source:state.source,selection:state.prefs}:p),name);
+};
+$('preset-rename').onclick=()=>{
+  const old=presetList.value,name=prompt('修改方案名称',old)?.trim();
+  if(name)storePresets(presets.map(p=>p.name===old?{...p,name}:p),name);
+};
+$('preset-delete').onclick=()=>{
+  const name=presetList.value;
+  if(name&&confirm('删除方案「'+name+'」？当前勾选会保留。'))storePresets(presets.filter(p=>p.name!==name),'');
+};
+$('preset-export').onclick=()=>downloadJson(new Blob([JSON.stringify(presets,null,2)],{type:'application/json'}),'地图筛选方案');
+$('preset-import').onclick=()=>$('preset-file').click();
+$('preset-file').onchange=async event=>{
+  const file=event.target.files[0];event.target.value='';
+  if(!file)return;
+  try{
+    if(file.size>5*1024*1024)throw Error('文件超过 5 MB');
+    const items=readPresets(JSON.parse(await file.text()));
+    const added=items.filter(p=>!presets.some(old=>old.name===p.name));
+    if(!added.length)return toast('没有新方案，同名方案已跳过');
+    const count=presets.length;
+    storePresets([...presets,...added],presetList.value);
+    if(presets.length>count)toast('已导入 '+added.length+' 个方案，跳过 '+(items.length-added.length)+' 个同名方案');
+  }catch(e){toast('导入失败：'+e.message);}
+};
 function resetSelection(mode){state.prefs=prefs({mode});updateFilters();}
 $('export-png').addEventListener('click',()=>exportMap());
 async function waitForImages(urls){await Promise.all([...new Set(urls.filter(Boolean))].map(async url=>{imageFor(url);const img=state.images.get(url);if(!img||img.complete)return;await new Promise(resolve=>{const timer=setTimeout(resolve,10000),done=()=>{clearTimeout(timer);resolve();};img.addEventListener('load',done,{once:true});img.addEventListener('error',done,{once:true});});}));}
+function downloadJson(blob,name){
+    const url=URL.createObjectURL(blob),anchor=document.createElement('a');anchor.href=url;anchor.download=name+'.json';anchor.hidden=true;document.body.append(anchor);
+    try{anchor.click();}finally{anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+}
 async function exportArchiveJson(archive){
   try{
     const response=await fetch(`/api/archives/${encodeURIComponent(archive.id)}/export`,{headers:{Accept:'application/json'}});
@@ -439,8 +533,7 @@ async function exportArchiveJson(archive){
     if(!response.ok)throw Error(data.message||'导出失败，请稍后重试。');
     const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
     const name=(archive.name||'存档').replace(/[<>:"/\\|?*\x00-\x1f\x7f]/g,'_').replace(/[. ]+$/g,'').slice(0,80)||'存档';
-    const url=URL.createObjectURL(blob),anchor=document.createElement('a');anchor.href=url;anchor.download=name+'.json';anchor.hidden=true;document.body.append(anchor);
-    try{anchor.click();}finally{anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+    downloadJson(blob,name);
     toast('已导出可在手机版导入的存档 JSON');state.menu=null;renderArchives();
   }catch(e){toast(errorText(e));}
 }
