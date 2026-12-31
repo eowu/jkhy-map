@@ -118,7 +118,10 @@ function main() {
   fs.rmSync(BUILD, { recursive: true, force: true });
   fs.mkdirSync(path.join(ASSETS, 'www'), { recursive: true });
   fs.cpSync(path.join(MOBILE_DIR, 'dist'), path.join(ASSETS, 'www'), { recursive: true, force: true });
-  fs.copyFileSync(path.join(MOBILE_DIR, 'config.json'), path.join(ASSETS, 'config.json'));
+  fs.copyFileSync(path.join(ANDROID_DIR, 'assets', 'config.json'), path.join(ASSETS, 'config.json'));
+  const index = path.join(ASSETS, 'www', 'index.html');
+  const version = fs.readFileSync(path.join(ANDROID_DIR, 'AndroidManifest.xml'), 'utf8').match(/android:versionName="([^"]+)"/)[1];
+  fs.writeFileSync(index, fs.readFileSync(index, 'utf8').replace(/<small>v[0-9.]+<\/small>/, '<small>v' + version + '</small>'));
   fs.copyFileSync(path.join(PROJECT_DIR, 'desktop', 'lib', 'ground-definitions.json'), path.join(ASSETS, 'ground-definitions.json'));
   fs.copyFileSync(path.join(ANDROID_DIR, 'assets', 'probe.sh'), path.join(ASSETS, 'probe.sh'));
   const iconDir = path.join(ANDROID_DIR, 'res', 'mipmap-xxxhdpi');

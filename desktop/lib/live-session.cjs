@@ -10,11 +10,12 @@ const run=promisify(execFile);
 // data segment. Keep this in sync with mobile/config.json's expectedSegmentSize.
 const expectedSegmentSize=109928448;
 const legacySlots=[0x7412228n,0x71f9768n,0x7415240n,0x6f2cc90n,0x7411ba8n,0x7412ad8n];
-function gameSlots(size,baseline=legacySlots[0]){
+function gameSlots(size,platform=process.platform){
+  if(platform==='win32')return [0x7421248n,0x6f38c90n,...legacySlots];
   const delta=size-expectedSegmentSize;
   if(!Number.isSafeInteger(delta)||!delta||Math.abs(delta)>1024*1024||delta%4096)return legacySlots;
   // Limit the check to eight pointer fields on either side. Class validation is mandatory.
-  const center=baseline+BigInt(delta),slots=[center];
+  const center=legacySlots[0]+BigInt(delta),slots=[center];
   for(let i=8n;i<=64n;i+=8n)slots.push(center+i,center-i);
   return slots.concat(legacySlots);
 }
@@ -33,14 +34,15 @@ async function createSession({adbPath,serial}) {
   const rootShell=(await invoke(['shell','id','-u'])).stdout.toString().trim()==='0';
   const reader=createReader({adbPath,serial,pid,rootShell});
   const mappings=await reader.maps();
-  const candidates=mappings.filter(m=>m.path.endsWith('/app_libs/libil2cpp.so')&&m.offset===0).sort((a,b)=>Math.abs(a.size-expectedSegmentSize)-Math.abs(b.size-expectedSegmentSize));
+  const targetSize=process.platform==='win32'?109989888:expectedSegmentSize;
+  const candidates=mappings.filter(m=>m.path.endsWith('/app_libs/libil2cpp.so')&&m.offset===0).sort((a,b)=>Math.abs(a.size-targetSize)-Math.abs(b.size-targetSize));
   if(!candidates.length)throw waiting('等待游戏库加载');
   const base=BigInt(candidates[0].startHex);
   const ptr=async a=>readPointer((await reader.read(a,8)));
   let statics=0n,lastError=null;
   // Model small hotfixes as a segment-size change plus local pointer alignment.
   const baseline=legacySlots[0];
-  const slots=gameSlots(candidates[0].size,baseline);
+  const slots=gameSlots(candidates[0].size);
   let layoutShift=0;
   for(const rva of slots){
     try{
@@ -51,7 +53,7 @@ async function createSession({adbPath,serial}) {
       if(name!=='GameApp'){lastError=waiting('当前游戏版本的结构尚未适配','GAME_VERSION_UNSUPPORTED');continue;}
       const found=readPointer(staticPointer);if(!found){lastError=waiting('等待游戏初始化');continue;}
       statics=found;
-      if(!legacySlots.includes(rva))layoutShift=Number(rva-baseline);
+      if(process.platform!=='win32'&&!legacySlots.includes(rva))layoutShift=Number(rva-baseline);
       break;
     }catch(error){lastError=error;}
   }

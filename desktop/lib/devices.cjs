@@ -62,6 +62,27 @@ async function registryInstalls() {
   return results;
 }
 
+// MuMu can be installed in a custom directory that is neither registered nor in
+// a default location. Running MuMu processes expose their real install root.
+function installRootsFromExecutables(executables) {
+  const results = [];
+  for (const executable of Array.isArray(executables) ? executables : [executables]) {
+    if (typeof executable !== 'string' || !executable) continue;
+    const directory = path.dirname(executable);
+    if (/^nx_main$/i.test(path.basename(directory))) results.push(path.dirname(directory));
+  }
+  return [...new Map(results.map(value => [path.resolve(value).toLowerCase(), path.resolve(value)])).values()];
+}
+
+async function processInstalls() {
+  if (process.platform !== 'win32') return [];
+  const script = "$OutputEncoding=[Console]::OutputEncoding=[Text.UTF8Encoding]::new(); @(Get-CimInstance Win32_Process -Filter \"Name like 'MuMu%'\" | Where-Object {$_.ExecutablePath} | Select-Object -ExpandProperty ExecutablePath) | ConvertTo-Json -Compress";
+  const encoded = Buffer.from(script, 'utf16le').toString('base64');
+  const { stdout } = await runFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], { windowsHide: true, timeout: 10000, maxBuffer: 65536, encoding: 'utf8' });
+  const parsed = JSON.parse(stdout.trim().replace(/^\uFEFF/, '') || '[]');
+  return installRootsFromExecutables(parsed);
+}
+
 function defaultInstalls() {
   if (process.platform === 'darwin') return ['/Applications/MuMuPlayer.app', '/Applications/MuMuPlayer Pro.app'];
   if (process.platform !== 'win32') return [];
@@ -244,6 +265,10 @@ async function discoverDevices(options = {}) {
   if (options.registry !== false) {
     try { installs.push(...await registryInstalls()); }
     catch { diagnostics.push(diagnostic('REGISTRY_UNAVAILABLE', '未能读取 MuMu 安装注册表，继续检查默认目录。')); }
+  }
+  if (process.platform === 'win32' && options.processes !== false) {
+    try { installs.push(...await processInstalls()); }
+    catch { diagnostics.push(diagnostic('PROCESS_UNAVAILABLE', '未能从运行中的 MuMu 进程定位安装目录，继续检查默认目录。')); }
   }
   if (options.includeDefaults !== false) installs.push(...defaultInstalls());
   const unique = [...new Map(installs.filter(x => typeof x === 'string' && x).map(x => [path.resolve(x).toLowerCase(), path.resolve(x)])).values()];

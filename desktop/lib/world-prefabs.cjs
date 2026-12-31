@@ -10,6 +10,7 @@ async function captureWorldPrefabs({reader,metadata={}}={}) {
   const cname=async object=>{const klass=await ptr(object),n=await ptr(klass+16n),b=await reader.read(n,128),end=b.indexOf(0);if(end<0)throw Error('Invalid prefab class name');return b.subarray(0,end).toString();};
   const configured=metadata.worldPrefabManagerRva==null?null:BigInt(metadata.worldPrefabManagerRva);
   const rvas=configured==null?[0x73a30e8n,0x71fedd0n,0x73a6100n,0x6f322f8n,0x73a2aa0n,0x73a39d0n]:[configured];
+  if(configured==null&&process.platform==='win32')rvas.unshift(0x73b2108n,0x6f3e2f8n);
   if(configured==null&&metadata.layoutShift)rvas.unshift(rvas[0]+BigInt(metadata.layoutShift));
   let statics=null,manager=null,lastError=null;
   for(const rva of rvas){
