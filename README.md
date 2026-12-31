@@ -1,19 +1,19 @@
-# jkhy-map · 荒野图志（二创版）
+# jkhy-map · 荒野图志
 
-![macOS 支持](https://img.shields.io/badge/macOS-Apple%20Silicon-246b57) ![非官方二创](https://img.shields.io/badge/非官方-二创版-93611b)
+![macOS 支持](https://img.shields.io/badge/macOS-Apple%20Silicon-246b57)
 
-**二创版新增 macOS 桌面端支持。** 在 Apple Silicon Mac 上可以直接发现运行中的 MuMu 模拟器、扫描当前世界，或离线查看已有地图。保留 Windows 桌面端、Android 独立版和手机 PWA。
+**桌面端支持 macOS 和 Windows。** 在 Apple Silicon Mac 上可以直接发现运行中的 MuMu 模拟器、扫描当前世界，或离线查看已有地图。保留 Windows 桌面端、Android 独立版和手机 PWA。
 
-[二创版更新记录](#二创版更新记录) · [Mac 启动指南](#mac-启动指南) · [界面截图](#界面截图) · [其他平台快速开始](#快速开始)
+[更新记录](#更新记录) · [Mac 启动指南](#mac-启动指南) · [界面截图](#界面截图) · [其他平台快速开始](#快速开始)
 
-本项目是《饥困荒野》的本地地图查看工具，由 [eowu](https://github.com/eowu) 在 [xuanyun1](https://github.com/xuanyun1) 的原作 [荒野图志（jikun-atlas）](https://github.com/xuanyun1/jikun-atlas) 基础上独立修改。感谢原作者及贡献者。二创版的改动与维护由本仓库负责，与游戏官方无关。
+本项目是《饥困荒野》的本地地图查看工具，由 [eowu](https://github.com/eowu) 在 [xuanyun1](https://github.com/xuanyun1) 的原作 [荒野图志（jikun-atlas）](https://github.com/xuanyun1/jikun-atlas) 基础上独立修改。感谢原作者及贡献者。本项目与游戏官方无关。
 
 > [!CAUTION]
 > **只想查看已有地图时，无需授予 Root 权限。** 实时采集会通过 ADB 或 Root 读取游戏进程，可能违反游戏服务条款，存在账号受限、设备安全和数据丢失风险。只读操作同样有风险。请仅在有权操作的设备和存档上使用，提前备份，无法接受风险请勿启用采集。
 >
 > 地图、导出包和截图可能包含坐标、房间标识和设备信息。公开分享或提交问题前请先脱敏。详见[风险提示](#风险提示)与[免责声明](#免责声明)。
 
-## 二创版更新记录
+## 更新记录
 
 ### 2026-12-31 · 桌面端适配游戏资源 `0.0.1.483`
 
@@ -71,7 +71,7 @@ npm start
 
 本仓库基于[原项目 v0.6.4 的代码快照](https://github.com/xuanyun1/jikun-atlas/commit/22b64d086eb8b1a86feb208de2b6303674442b64)。原代码、游戏名称、图标、纹理和其他资源的权利归各自权利人所有。原项目快照中未见独立的 LICENSE 文件，本仓库不代替权利人授予使用或再分发许可。
 
-如遇二创版问题，请在[本仓库 Issues](https://github.com/eowu/jkhy-map/issues) 中提供平台、版本、复现步骤和脱敏后的错误信息。
+如遇问题，请在[本仓库 Issues](https://github.com/eowu/jkhy-map/issues) 中提供平台、版本、复现步骤和脱敏后的错误信息。
 
 ## 项目
 
