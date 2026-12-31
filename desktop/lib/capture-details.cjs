@@ -1,7 +1,7 @@
 'use strict';
 const globalCaches=new WeakMap();
 async function captureDetails(session,result) {
-  const options={reader:session.reader,app:result.probe.app,metadata:result.metadata};
+  const options={reader:session.reader,app:result.probe.app,metadata:{...result.metadata,layoutShift:session.layoutShift}};
   const {captureLandmarks}=require('./live-landmarks.cjs');
   const {captureEntities}=require('./live-entities.cjs');
   const {captureWorldPrefabs}=require('./world-prefabs.cjs');

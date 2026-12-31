@@ -9,6 +9,15 @@ const run=promisify(execFile);
 // The current build exposes two libil2cpp.so mappings; capture only the 109.9 MB
 // data segment. Keep this in sync with mobile/config.json's expectedSegmentSize.
 const expectedSegmentSize=109928448;
+const legacySlots=[0x7412228n,0x71f9768n,0x7415240n,0x6f2cc90n,0x7411ba8n,0x7412ad8n];
+function gameSlots(size,baseline=legacySlots[0]){
+  const delta=size-expectedSegmentSize;
+  if(!Number.isSafeInteger(delta)||!delta||Math.abs(delta)>1024*1024||delta%4096)return legacySlots;
+  // Limit the check to eight pointer fields on either side. Class validation is mandatory.
+  const center=baseline+BigInt(delta),slots=[center];
+  for(let i=8n;i<=64n;i+=8n)slots.push(center+i,center-i);
+  return slots.concat(legacySlots);
+}
 const waiting=(message,code='WORLD_NOT_READY')=>Object.assign(Error(message),{code});
 async function createSession({adbPath,serial}) {
   const invoke=async(args,maxBuffer=1024*1024)=>run(adbPath,['-s',serial,...args],{encoding:'buffer',windowsHide:true,timeout:10000,maxBuffer});
@@ -29,9 +38,11 @@ async function createSession({adbPath,serial}) {
   const base=BigInt(candidates[0].startHex);
   const ptr=async a=>readPointer((await reader.read(a,8)));
   let statics=0n,lastError=null;
-  // 0x7412228 / 0x71f9768 are GameApp object slots in the 2026-12-18 resource 0.0.1.472 layout.
-  // 0x7415240 / 0x6f2cc90 (0.0.1.471) and 0x7411ba8 / 0x7412ad8 (older) remain as fallbacks.
-  for(const rva of [0x7412228n,0x71f9768n,0x7415240n,0x6f2cc90n,0x7411ba8n,0x7412ad8n]){
+  // Model small hotfixes as a segment-size change plus local pointer alignment.
+  const baseline=legacySlots[0];
+  const slots=gameSlots(candidates[0].size,baseline);
+  let layoutShift=0;
+  for(const rva of slots){
     try{
       const got=await ptr(base+rva);if(!got){lastError=waiting('等待游戏初始化');continue;}
       const klass=await ptr(got);if(!klass){lastError=waiting('等待游戏初始化');continue;}
@@ -39,7 +50,9 @@ async function createSession({adbPath,serial}) {
       const nameBytes=await reader.read(readPointer(namePointer),64),name=nameBytes.subarray(0,nameBytes.indexOf(0)).toString();
       if(name!=='GameApp'){lastError=waiting('当前游戏版本的结构尚未适配','GAME_VERSION_UNSUPPORTED');continue;}
       const found=readPointer(staticPointer);if(!found){lastError=waiting('等待游戏初始化');continue;}
-      statics=found;break;
+      statics=found;
+      if(!legacySlots.includes(rva))layoutShift=Number(rva-baseline);
+      break;
     }catch(error){lastError=error;}
   }
   if(!statics)throw lastError||waiting('等待游戏初始化');
@@ -107,6 +120,6 @@ printf '%s ' "$app" "$data" "$level" "$info" "$bounds" "$count" "$width" "$heigh
     const metadata={capturedAt:new Date().toISOString(),pid,serial,base:'0x'+base.toString(16),width:p.width,height:p.height,count:p.count,stride:32,roomId:roomBytes.toString('utf16le'),complexMapId:complexBytes.toString('utf16le'),worldMapId:p.worldMapId,levelType:p.levelType,inDSTCave:p.inDSTCave,personalSandboxId:p.personalSandboxId,curPlayModel:p.curPlayModel,difficulty:p.difficulty,archiveKey:p.archiveKey,source:'read-only-game-memory',consistentMapPointer:true,dataSha256:crypto.createHash('sha256').update(data).digest('hex')};
     return {metadata,header,bounds,data,probe:p};
   }
-  return {pid,serial,reader,base,probe,terrain};
+  return {pid,serial,reader,base,probe,terrain,layoutShift};
 }
-module.exports={createSession};
+module.exports={createSession,gameSlots};
